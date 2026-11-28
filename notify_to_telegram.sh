@@ -134,11 +134,15 @@ if [ -z "$TELEGRAM_TOKEN" ] || [ -z "$TELEGRAM_CHATID" ]; then
     exit 1
 fi
 
-# 🛡️ Sentinel Security Fix: Validate external credentials against strict allow-lists before interpolating
-# them into network URLs to prevent Server-Side Request Forgery (SSRF) and URL manipulation vulnerabilities.
+# 🛡️ Sentinel Security Fix: Validate external credentials against strict ASCII-only patterns before interpolating
+# them into network URLs to prevent Server-Side Request Forgery (SSRF), URL manipulation,
+# and injection attacks using multi-byte Unicode homoglyphs or locale-dependent characters.
 # ⚡ Bolt Optimization: Enable extglob and use native globbing over regex for faster string validation
 shopt -s extglob
+local_lang="${LC_ALL:-}"
+export LC_ALL=C
 if [[ "$TELEGRAM_TOKEN" != +([0-9]):+([a-zA-Z0-9_-]) ]]; then
+    [[ -n "$local_lang" ]] && export LC_ALL="$local_lang" || unset LC_ALL
     echo "Error: TELEGRAM_TOKEN has an invalid format!" >&2
     exit 1
 fi
@@ -149,10 +153,12 @@ IFS=',' read -ra TELEGRAM_CHATIDS <<< "$TELEGRAM_CHATID"
 export -n chatid
 for chatid in "${TELEGRAM_CHATIDS[@]}"; do
     if [[ "$chatid" != @(-|)+([0-9]) && "$chatid" != @+([a-zA-Z0-9_]) ]]; then
+        [[ -n "$local_lang" ]] && export LC_ALL="$local_lang" || unset LC_ALL
         echo "Error: TELEGRAM_CHATID '$chatid' has an invalid format!" >&2
         exit 1
     fi
 done
+[[ -n "$local_lang" ]] && export LC_ALL="$local_lang" || unset LC_ALL
 shopt -u extglob
 
 # 🛡️ Sentinel Security Fix: Un-export derived sensitive credentials to prevent leakage to child processes
