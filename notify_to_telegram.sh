@@ -153,7 +153,6 @@ for chatid in "${TELEGRAM_CHATIDS[@]}"; do
         exit 1
     fi
 done
-shopt -u extglob
 
 # 🛡️ Sentinel Security Fix: Un-export derived sensitive credentials to prevent leakage to child processes
 export -n TELEGRAM_URL
