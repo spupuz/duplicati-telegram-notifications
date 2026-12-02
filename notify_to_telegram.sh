@@ -24,12 +24,13 @@ done
 # ── 🛡️ Help flag: show usage and exit early ────────────────────────
 if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
     cat <<'HELP'
-Usage: notify_to_telegram.sh [--help | -h]
+Usage: notify_to_telegram.sh [--help | -h] [--version | -v]
 
 Sends Telegram notifications about Duplicati backup results.
 
 Options:
   --help, -h      Show this help message and exit
+  --version, -v   Show script version and exit
 
 Environment variables (via telegram_config.env or inherited):
   TELEGRAM_TOKEN     - Bot token from @BotFather (required)
@@ -52,6 +53,12 @@ Security:
   - TELEGRAM_TOKEN format is validated against ^[0-9]+:[a-zA-Z0-9_-]+$
 
 HELP
+    exit 0
+fi
+
+# ── 🎨 Palette UX Enhancement: Version flag ───────────────────────────
+if [ "$1" = "--version" ] || [ "$1" = "-v" ]; then
+    echo "notify_to_telegram.sh version 1.19.0"
     exit 0
 fi
 
