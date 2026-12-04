@@ -21,6 +21,9 @@ for var in "${!DUPLICATI__@}"; do
     export -n "$var"
 done
 
+# ── Script version (single source of truth; kept in sync with VERSION and version.txt) ──
+SCRIPT_VERSION="1.19.1"
+
 # ── 🛡️ Help flag: show usage and exit early ────────────────────────
 if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
     cat <<'HELP'
@@ -58,7 +61,7 @@ fi
 
 # ── 🎨 Palette UX Enhancement: Version flag ───────────────────────────
 if [ "$1" = "--version" ] || [ "$1" = "-v" ]; then
-    echo "notify_to_telegram.sh version 1.19.0"
+    echo "notify_to_telegram.sh version $SCRIPT_VERSION"
     exit 0
 fi
 
@@ -87,7 +90,6 @@ SCRIPT_DIR="$(cd "$SCRIPT_DIR" && pwd)"
 SCRIPT_FILE="${BASH_SOURCE[0]##*/}"
 SCRIPT_PATH="$SCRIPT_DIR/$SCRIPT_FILE"
 
-SCRIPT_VERSION="1.19.0"
 GITHUB_OWNER="spupuz"
 GITHUB_REPO="duplicati-telegram-notifications"
 GITHUB_RAW_BASE="https://raw.githubusercontent.com/$GITHUB_OWNER/$GITHUB_REPO/main"
