@@ -248,8 +248,32 @@ else
     run_test "Newline in backup name neutralized" "false"
 fi
 
-# ── Summary ────────────────────────────────────────────────────────────
+# ── Test 12: Dry-run mode builds without network delivery ─────────────
 echo ""
+echo "🧪 Test 12: TELEGRAM_DISABLE_NOTIFICATION dry-run"
+
+export TELEGRAM_TOKEN="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
+export TELEGRAM_CHATID="123456"
+export TELEGRAM_DISABLE_NOTIFICATION="true"
+export AUTO_UPDATE="false"
+export SKIP_UPDATE=1
+export DUPLICATI__EVENTNAME="BEFORE"
+export DUPLICATI__OPERATIONNAME="Backup"
+export DUPLICATI__PARSED_RESULT="Success"
+export DUPLICATI__backup_name="Dry Run Backup"
+
+set +e
+output=$(bash notify_to_telegram.sh 2>&1)
+exit_code=$?
+set -e
+
+if [ "$exit_code" -eq 0 ] && echo "$output" | grep -q 'message built successfully'; then
+    run_test "Dry-run skips delivery" "true"
+else
+    run_test "Dry-run skips delivery" "false"
+fi
+
+# ── Summary ────────────────────────────────────────────────────────────
 echo "========================================"
 echo "Results: $PASS passed, $FAIL failed"
 echo "========================================"
