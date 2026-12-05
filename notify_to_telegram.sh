@@ -724,13 +724,16 @@ else
         header_icon="⏳"
     fi
 
+    # 🎨 Palette UX Enhancement: Give BEFORE notifications a clear next step
+    # so users know this status is informational, not a completed result.
     MESSAGE="<b>${header_icon} DUPLICATI BACKUP</b>
 <pre>
 ———————————————————————————————
 📋 <b>Task:</b>      $safe_backup_name
 ⚙️ <b>Operation:</b> $safe_op_name
 📊 <b>Status:</b>    $safe_status
-</pre>"
+</pre>
+ℹ️ <b>Next:</b> Duplicati is running this operation."
 fi
 
 # Help is already handled at the top of the script; continue normal flow.
