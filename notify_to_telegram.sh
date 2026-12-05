@@ -39,7 +39,8 @@ Environment variables (via telegram_config.env or inherited):
   TELEGRAM_TOKEN     - Bot token from @BotFather (required)
   TELEGRAM_CHATID    - Chat or user ID to send notifications to (required)
   AUTO_UPDATE        - Set to "false" to disable auto-update check (default: true)
-  SKIP_UPDATE        - Legacy: also disables the update check (set to 1)
+  SKIP_UPDATE             - Legacy: also disables the update check (set to 1)
+  TELEGRAM_DISABLE_NOTIFICATION - Set to "true" to build but skip sending (default: false)
 
 Telegram result file variables (set by Duplicati --run-script-before/after):
   DUPLICATI__EVENTNAME     - BEFORE, AFTER, or other event name
@@ -129,7 +130,7 @@ if [ -f "$CONFIG_FILE" ]; then
         val="${val%\'}"
 
         # Only allow specific configuration variables to prevent environment injection (e.g. overwriting PATH)
-        if [[ "$key" == "TELEGRAM_TOKEN" || "$key" == "TELEGRAM_CHATID" || "$key" == "AUTO_UPDATE" || "$key" == "SKIP_UPDATE" ]]; then
+        if [[ "$key" == "TELEGRAM_TOKEN" || "$key" == "TELEGRAM_CHATID" || "$key" == "AUTO_UPDATE" || "$key" == "SKIP_UPDATE" || "$key" == "TELEGRAM_DISABLE_NOTIFICATION" ]]; then
             printf -v "$key" "%s" "$val"
         fi
     done < "$CONFIG_FILE"
@@ -850,8 +851,13 @@ else
     }
 fi
 
-# 🔨 Forge: The message is built into MESSAGE but was never transmitted.
-# Invoke the sender so the notification actually reaches Telegram.
+# 🔨 Forge: Optional dry-run mode lets operators validate formatting/configuration
+# without sending a Telegram message (useful in deployment checks and backups tests).
+if [ "${TELEGRAM_DISABLE_NOTIFICATION:-false}" = "true" ]; then
+    echo "Notification sending disabled; message built successfully."
+    exit 0
+fi
+
 send_to_telegram "$MESSAGE"
 
 exit 0

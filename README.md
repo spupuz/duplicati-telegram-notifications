@@ -118,6 +118,14 @@ Or export it in your environment / `telegram_config.env`:
 SKIP_UPDATE=1
 ```
 
+### Validate without sending
+
+Set `TELEGRAM_DISABLE_NOTIFICATION="true"` to build and validate the notification without making a Telegram API request. This is useful for deployment checks and test environments.
+
+```env
+TELEGRAM_DISABLE_NOTIFICATION="true"
+```
+
 ---
 
 ## 📦 Changelog
