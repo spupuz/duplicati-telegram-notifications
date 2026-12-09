@@ -22,7 +22,7 @@ for var in "${!DUPLICATI__@}"; do
 done
 
 # ── Script version (single source of truth; kept in sync with VERSION and version.txt) ──
-SCRIPT_VERSION="1.20.0"
+SCRIPT_VERSION="1.21.0"
 
 # ── 🛡️ Help flag: show usage and exit early ────────────────────────
 if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
