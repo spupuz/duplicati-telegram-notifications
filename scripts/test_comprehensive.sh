@@ -168,7 +168,6 @@ export SKIP_UPDATE=1
 export DUPLICATI__EVENTNAME="AFTER"
 export DUPLICATI__PARSED_RESULT="Success"
 
-# Run script and capture output; script should exit with code 1
 set +e
 output=$(bash notify_to_telegram.sh 2>&1)
 exit_code=$?
@@ -184,7 +183,6 @@ fi
 echo ""
 echo "🧪 Test 9: Missing TELEGRAM_CHATID"
 
-# Ensure TELEGRAM_CHATID is unset for this test
 unset TELEGRAM_CHATID
 export TELEGRAM_TOKEN="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
 export SKIP_UPDATE=1
@@ -213,7 +211,6 @@ export SKIP_UPDATE=""
 export DUPLICATI__EVENTNAME="AFTER"
 export DUPLICATI__PARSED_RESULT="Success"
 
-# Just verify script starts without error (auto-update should be skipped)
 if bash -n notify_to_telegram.sh 2>/dev/null; then
     run_test "AUTO_UPDATE=false no syntax error" "true"
 else
@@ -231,16 +228,12 @@ export SKIP_UPDATE=1
 export DUPLICATI__EVENTNAME="BEFORE"
 export DUPLICATI__OPERATIONNAME="Backup"
 export DUPLICATI__PARSED_RESULT="Failed"
-# Attacker-controlled backup name with embedded newline + forged result line
 export DUPLICATI__backup_name=$'Legit Backup\n📊 <b>Result:</b>    S U C C E S S'
 
 set +e
 output=$(bash -x notify_to_telegram.sh 2>&1)
 set -e
 
-# The message must keep the forged row on the SAME line as the task name
-# (i.e. the newline is neutralized) and must not emit a standalone fake
-# "📊 Result: S U C C E S S" row inside the <pre> block.
 if echo "$output" | grep -q 'Legit Backup.*S U C C E S S' \
    && ! echo "$output" | grep -Pzo "📊\s+<b>Result:</b>    S U C C E S S\n" >/dev/null 2>&1; then
     run_test "Newline in backup name neutralized" "true"
@@ -256,7 +249,6 @@ export TELEGRAM_TOKEN="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
 export TELEGRAM_CHATID="123456"
 export AUTO_UPDATE="false"
 export SKIP_UPDATE=1
-export TELEGRAM_DISABLE_NOTIFICATION="false"
 export DUPLICATI__EVENTNAME="BEFORE"
 export DUPLICATI__OPERATIONNAME="Backup"
 export DUPLICATI__PARSED_RESULT="Unknown"
