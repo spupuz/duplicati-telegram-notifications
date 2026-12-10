@@ -375,13 +375,16 @@ function escapeHTML() {
     local __resultvar="$2"
 
     # ⚡ Bolt Optimization: Early return if string contains no HTML-sensitive characters
-    # to avoid the overhead of multiple pattern substitution passes and shopt calls.
-    if [[ "$val" == *[\<\>\&]* ]]; then
-        shopt -u patsub_replacement 2>/dev/null || true
-        val="${val//&/&amp;}"
-        val="${val//</&lt;}"
-        val="${val//>/&gt;}"
-    fi
+    # to avoid the overhead of multiple pattern substitution passes.
+    # The patsub_replacement shopt is unnecessary because replacement strings
+    # (&amp;, &lt;, &gt;) contain no pattern metacharacters (*, ?, [, ]).
+    case "$val" in
+        *[\<\>\&]*)
+            val="${val//&/&amp;}"
+            val="${val//</&lt;}"
+            val="${val//>/&gt;}"
+            ;;
+    esac
 
     # 🛡️ Sentinel Security Fix: Neutralize embedded CR/LF in escaped fields.
     # Escaped values are interpolated inside <pre> blocks whose layout (separator
