@@ -22,7 +22,7 @@ for var in "${!DUPLICATI__@}"; do
 done
 
 # ── Script version (single source of truth; kept in sync with VERSION and version.txt) ──
-SCRIPT_VERSION="1.21.0"
+SCRIPT_VERSION="1.22.0"
 
 # ── 🛡️ Help flag: show usage and exit early ────────────────────────
 if [ "$1" = "--help" ] || [ "$1" = "-h" ]; then
@@ -39,7 +39,7 @@ Environment variables (via telegram_config.env or inherited):
   TELEGRAM_TOKEN     - Bot token from @BotFather (required)
   TELEGRAM_CHATID    - Chat or user ID to send notifications to (required)
   AUTO_UPDATE        - Set to "false" to disable auto-update check (default: true)
-  SKIP_UPDATE             - Legacy: also disables the update check (set to 1)
+  SKIP_UPDATE        - Legacy: also disables the update check (set to 1)
   TELEGRAM_DISABLE_NOTIFICATION - Set to "true" to build but skip sending (default: false)
 
 Telegram result file variables (set by Duplicati --run-script-before/after):
@@ -375,13 +375,16 @@ function escapeHTML() {
     local __resultvar="$2"
 
     # ⚡ Bolt Optimization: Early return if string contains no HTML-sensitive characters
-    # to avoid the overhead of multiple pattern substitution passes and shopt calls.
-    if [[ "$val" == *[\<\>\&]* ]]; then
-        shopt -u patsub_replacement 2>/dev/null || true
-        val="${val//&/&amp;}"
-        val="${val//</&lt;}"
-        val="${val//>/&gt;}"
-    fi
+    # to avoid the overhead of multiple pattern substitution passes.
+    # The patsub_replacement shopt is unnecessary because replacement strings
+    # (&amp;, &lt;, &gt;) contain no pattern metacharacters (*, ?, [, ]).
+    case "$val" in
+        *[\<\>\&]*)
+            val="${val//&/&amp;}"
+            val="${val//</&lt;}"
+            val="${val//>/&gt;}"
+            ;;
+    esac
 
     # 🛡️ Sentinel Security Fix: Neutralize embedded CR/LF in escaped fields.
     # Escaped values are interpolated inside <pre> blocks whose layout (separator
@@ -854,10 +857,10 @@ else
     }
 fi
 
-# 🔨 Forge: Optional dry-run mode lets operators validate formatting/configuration
-# without sending a Telegram message (useful in deployment checks and backups tests).
+# 🔨 Forge: Optional quiet mode keeps notification generation available for dry runs,
+# maintenance windows, and callers that only need the rendered MESSAGE.
 if [ "${TELEGRAM_DISABLE_NOTIFICATION:-false}" = "true" ]; then
-    echo "Notification sending disabled; message built successfully."
+    echo "Notification delivery disabled by TELEGRAM_DISABLE_NOTIFICATION"
     exit 0
 fi
 

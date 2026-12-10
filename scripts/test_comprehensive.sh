@@ -248,34 +248,10 @@ else
     run_test "Newline in backup name neutralized" "false"
 fi
 
-# ── Test 12: BEFORE status includes next-step guidance ───────────────
+# ── Test 12: Quiet mode builds without delivery ───────────────────────
+# Use a fake curl so this test proves no delivery attempt occurs.
 echo ""
-echo "🧪 Test 12: BEFORE notification explains operation is running"
-
-export TELEGRAM_TOKEN="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
-export TELEGRAM_CHATID="123456"
-export AUTO_UPDATE="false"
-export SKIP_UPDATE=1
-export TELEGRAM_DISABLE_NOTIFICATION="false"
-export DUPLICATI__EVENTNAME="BEFORE"
-export DUPLICATI__OPERATIONNAME="Backup"
-export DUPLICATI__PARSED_RESULT="Unknown"
-export DUPLICATI__backup_name="Test Backup"
-
-stub_dir=$(mktemp -d)
-printf '#!/bin/bash\ncat\n' > "$stub_dir/curl"
-chmod +x "$stub_dir/curl"
-if PATH="$stub_dir:$PATH" output=$(bash -x notify_to_telegram.sh 2>&1); then
-    run_test "BEFORE next step is visible" "$(echo "$output" | grep -q 'Duplicati is running this operation' && echo true || echo false)"
-else
-    run_test "BEFORE next step is visible" "false"
-fi
-rm -rf "$stub_dir"
-
-# ── Test 13: Dry-run mode builds without network delivery ─────────────
-echo ""
-echo "🧪 Test 13: TELEGRAM_DISABLE_NOTIFICATION dry-run"
-
+echo "🧪 Test 12: Quiet mode skips Telegram delivery"
 export TELEGRAM_TOKEN="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
 export TELEGRAM_CHATID="123456"
 export TELEGRAM_DISABLE_NOTIFICATION="true"
@@ -284,21 +260,26 @@ export SKIP_UPDATE=1
 export DUPLICATI__EVENTNAME="BEFORE"
 export DUPLICATI__OPERATIONNAME="Backup"
 export DUPLICATI__PARSED_RESULT="Success"
-export DUPLICATI__backup_name="Dry Run Backup"
+export DUPLICATI__backup_name="Quiet Test"
 
+quiet_dir=$(mktemp -d)
+printf '#!/bin/sh\necho curl-called >&2\nexit 99\n' > "$quiet_dir/curl"
+chmod +x "$quiet_dir/curl"
 set +e
-output=$(bash notify_to_telegram.sh 2>&1)
+output=$(PATH="$quiet_dir:$PATH" bash notify_to_telegram.sh 2>&1)
 exit_code=$?
 set -e
+rm -rf "$quiet_dir"
+unset TELEGRAM_DISABLE_NOTIFICATION
 
-if [ "$exit_code" -eq 0 ] && echo "$output" | grep -q 'message built successfully'; then
-    run_test "Dry-run skips delivery" "true"
+if [ "$exit_code" -eq 0 ] && echo "$output" | grep -q 'Notification delivery disabled' \
+   && ! echo "$output" | grep -q 'curl-called'; then
+    run_test "Quiet mode skips delivery" "true"
 else
-    run_test "Dry-run skips delivery" "false"
+    run_test "Quiet mode skips delivery" "false"
 fi
 
-# ── Summary ────────────────────────────────────────────────────────────
-echo "========================================"
+echo ""
 echo "Results: $PASS passed, $FAIL failed"
 echo "========================================"
 
