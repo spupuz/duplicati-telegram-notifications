@@ -248,9 +248,37 @@ else
     run_test "Newline in backup name neutralized" "false"
 fi
 
-# ── Summary ────────────────────────────────────────────────────────────
+# ── Test 12: Quiet mode builds without delivery ───────────────────────
+# Use a fake curl so this test proves no delivery attempt occurs.
 echo ""
-echo "========================================"
+echo "🧪 Test 12: Quiet mode skips Telegram delivery"
+export TELEGRAM_TOKEN="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
+export TELEGRAM_CHATID="123456"
+export TELEGRAM_DISABLE_NOTIFICATION="true"
+export AUTO_UPDATE="false"
+export SKIP_UPDATE=1
+export DUPLICATI__EVENTNAME="BEFORE"
+export DUPLICATI__OPERATIONNAME="Backup"
+export DUPLICATI__PARSED_RESULT="Success"
+export DUPLICATI__backup_name="Quiet Test"
+
+quiet_dir=$(mktemp -d)
+printf '#!/bin/sh\necho curl-called >&2\nexit 99\n' > "$quiet_dir/curl"
+chmod +x "$quiet_dir/curl"
+set +e
+output=$(PATH="$quiet_dir:$PATH" bash notify_to_telegram.sh 2>&1)
+exit_code=$?
+set -e
+rm -rf "$quiet_dir"
+unset TELEGRAM_DISABLE_NOTIFICATION
+
+if [ "$exit_code" -eq 0 ] && echo "$output" | grep -q 'Notification delivery disabled' \
+   && ! echo "$output" | grep -q 'curl-called'; then
+    run_test "Quiet mode skips delivery" "true"
+else
+    run_test "Quiet mode skips delivery" "false"
+fi
+
 echo "Results: $PASS passed, $FAIL failed"
 echo "========================================"
 
