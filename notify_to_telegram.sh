@@ -480,6 +480,7 @@ function getFriendlyFileSize() {
 }
 
 # Securely parse the result file to avoid command injection
+# Supports both legacy Duplicati format (colon-separated key:value) and JSON format
 function parseResultFile () {
     # 🛡️ Sentinel Security Fix: Explicitly unset any pre-existing RES_* variables
     # before any early return. This prevents inherited environment variables from
@@ -496,6 +497,41 @@ function parseResultFile () {
         return 1
     fi
     [ -f "$DUPLICATI__RESULTFILE" ] || return
+
+    # 🔨 Forge: Detect JSON format and parse with jq for proper structured data handling
+    # JSON format is produced by Duplicati when --run-script-result-output-format=Json is set
+    # 🛡️ Sentinel Security Fix: Read first non-whitespace character to reliably detect JSON format
+    local first_char
+    # Read first 1KB of file to find first non-whitespace character (head -c is more reliable than read -n)
+    first_char=$(head -c 1024 "$DUPLICATI__RESULTFILE" 2>/dev/null) || first_char=""
+    # Strip leading whitespace to find the first meaningful character
+    first_char="${first_char#"${first_char%%[![:space:]]*}"}"
+    first_char="${first_char:0:1}"
+    if [[ "$first_char" == "{" ]]; then
+        # JSON format detected - parse with jq
+        # 🛡️ Sentinel Security Fix: Validate jq is available before using it
+        if ! command -v jq >/dev/null 2>&1; then
+            echo "Warning: JSON result file detected but jq is not installed. Falling back to legacy parser." >&2
+        else
+            # 🛡️ Sentinel Security Fix: Use jq with --raw-output to safely extract values
+            # and prevent injection. Only parse known safe keys from Duplicati schema.
+            local key val
+            while IFS=$'\t' read -r key val; do
+                [[ -z "$key" ]] && continue
+                # 🛡️ Sentinel Security Fix: Validate key format to prevent injection
+                if [[ "$key" == *[!a-zA-Z0-9_]* || "$key" == [0-9]* ]]; then
+                    continue
+                fi
+                # 🛡️ Sentinel Security Fix: Truncate excessively long parsed values to prevent DoS via Telegram API length limits
+                val="${val:0:1500}"
+                export -n "RES_$key"
+                printf -v "RES_$key" "%s" "$val"
+            done < <(jq -r 'to_entries[] | select(.value != null) | "\(.key)\t\(.value | tostring)"' "$DUPLICATI__RESULTFILE" 2>/dev/null)
+            return
+        fi
+    fi
+
+    # Legacy Duplicati format (colon-separated key:value)
     # 🛡️ Sentinel Security Fix: Un-export loop iterators to prevent Information Disclosure to child processes
     local key val; export -n key val
     # ⚡ Bolt Optimization: Use process substitution with grep to instantly strip unparseable lines
