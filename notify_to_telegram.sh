@@ -504,8 +504,12 @@ function parseResultFile () {
     # JSON format is produced by Duplicati when --run-script-result-output-format=Json is set
     # 🛡️ Sentinel Security Fix: Read first non-whitespace character to reliably detect JSON format
     local first_char
-    # Read first 1KB of file to find first non-whitespace character (head -c is more reliable than read -n)
-    first_char=$(head -c 1024 "$DUPLICATI__RESULTFILE" 2>/dev/null) || first_char=""
+    # ⚡ Bolt Optimization: Replace `head -c` fork + command-substitution subshell with the
+    # bash builtin `read -N`. Reads up to 1KB directly into a variable with no child process,
+    # saving fork/exec overhead on every AFTER event parse. `read -N` returns non-zero on
+    # short read/EOF; the variable still holds whatever was read. Behavior is otherwise
+    # equivalent to `head -c 1024` (first 1KB of the file).
+    IFS= read -r -N 1024 first_char < "$DUPLICATI__RESULTFILE" 2>/dev/null || true
     # Strip leading whitespace to find the first meaningful character
     first_char="${first_char#"${first_char%%[![:space:]]*}"}"
     first_char="${first_char:0:1}"
