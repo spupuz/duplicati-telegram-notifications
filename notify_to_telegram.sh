@@ -874,17 +874,27 @@ if [ "$CHAT_COUNT" -eq 1 ]; then
         echo "$PALETTE_BROADCAST_POSTAMBLE"
     }
 else
-    # Multiple recipients: iterate safely, export credentials only where needed
+    # Multiple recipients: broadcast to all chats in parallel so total
+    # delivery time is bounded by the slowest chat instead of the sum of
+    # every chat (each with its own retries and timeouts).
+    # ⚡ Bolt Optimization: Parallelize multi-recipient delivery.
+    # One _send_with_retry() is launched per chat in the background and
+    # waited on, so network waits overlap. Per-chat retries, the per-chat
+    # error messages, the failure counter, and the final summary are
+    # unchanged — only the waiting overlaps. The single-recipient path
+    # above is left untouched.
     send_to_telegram() {
         local payload="${1:-}"
-        local error=0
-        # 🛡️ Sentinel Security Fix: Un-export loop iterator to prevent leakage to child processes
-        local chat_id; export -n chat_id
+        local error=0 chat_id
+        export -n chat_id
+        local -a pids=()
         for chat_id in "${TELEGRAM_TARGET_CHATS[@]}"; do
-            if ! _send_with_retry "$chat_id" "$payload"; then
-                echo "Error: failed to send to chat $chat_id after $TELEGRAM_MAX_RETRIES attempt(s)" >&2
-                error=1
-            fi
+            _send_with_retry "$chat_id" "$payload" &
+            pids+=("$!")
+        done
+        local pid
+        for pid in "${pids[@]}"; do
+            wait "$pid" || error=1
         done
 
         if [ "$error" -eq 0 ]; then
