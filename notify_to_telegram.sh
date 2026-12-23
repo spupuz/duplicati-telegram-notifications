@@ -779,7 +779,7 @@ else
 ⚙️ <b>Operation:</b> $safe_op_name
 📊 <b>Status:</b>    $safe_status
 </pre>
-ℹ️ <b>Next:</b> Duplicati is running this operation."
+🔔 <b>Next:</b> Duplicati is running this operation. A completion summary will follow."
 fi
 
 # Help is already handled at the top of the script; continue normal flow.
