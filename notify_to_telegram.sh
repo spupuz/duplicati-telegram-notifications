@@ -205,6 +205,29 @@ else
 fi
 
 # Auto-update: check GitHub for a newer version and replace itself
+# ⚡ Bolt Optimization: Native bash version comparison replacing
+# `printf ... | sort -V | tail -1` (3 external processes + 2 subshells).
+# Pure bash: split on '.', compare each segment as a base-10 integer.
+# Inputs are already validated to [a-zA-Z0-9.-]* by the cache-poisoning guards,
+# so this is safe with no command injection surface.
+# Returns 0 if $1 > $2, 1 otherwise (equal versions => not greater).
+versionCompareGt() {
+    local v1="$1" v2="$2"
+    local IFS='.'
+    local -a a=($v1) b=($v2)
+    local i n=${#a[@]} x y
+    [ "${#b[@]}" -gt "$n" ] && n="${#b[@]}"
+    for (( i=0; i<n; i++ )); do
+        x="${a[i]//[!0-9]/}"; x="${x:-0}"
+        y="${b[i]//[!0-9]/}"; y="${y:-0}"
+        x=$((10#$x))
+        y=$((10#$y))
+        [ "$x" -gt "$y" ] && return 0
+        [ "$x" -lt "$y" ] && return 1
+    done
+    return 1
+}
+
 auto_update() {
     local latest_version tmp_script cache_file cache_failure_file first_line latest_tag dl_url DOWNLOAD_REF uid_cache
     local tmp_cache tmp_failure tmp_checksum
@@ -287,7 +310,7 @@ auto_update() {
     # When reading from cache, DOWNLOAD_REF is unset: reconstruct it from the cached version.
     : "${DOWNLOAD_REF:=v${latest_version}}"
 
-    if [ "$latest_version" != "$SCRIPT_VERSION" ] && [ "$(printf '%s\n' "$SCRIPT_VERSION" "$latest_version" | sort -V | tail -1)" = "$latest_version" ]; then
+    if [ "$latest_version" != "$SCRIPT_VERSION" ] && versionCompareGt "$latest_version" "$SCRIPT_VERSION"; then
         local cache_dir="${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}}"
         cache_dir="${cache_dir:-${TMPDIR:-/tmp}}"
         # ⚡ Bolt Optimization: Use POSIX-compliant short-circuit `[ -d ]` to avoid fork/exec overhead for `mkdir -p` when cache exists
