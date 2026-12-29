@@ -441,7 +441,11 @@ function formatNumber() {
 
     # ⚡ Bolt Optimization: Fast path early return for 1-3 digit numbers to avoid
     # expensive native bash string substitutions and formatting loops overhead.
-    if [[ "$formatted" == [0-9] ]] || [[ "$formatted" == [0-9][0-9] ]] || [[ "$formatted" == [0-9][0-9][0-9] ]]; then
+    # ⚡ Bolt Optimization: Collapse the three pattern tests into a single [[ ]] compound
+    # expression: one builtin evaluation instead of three short-circuited [[ ]] commands
+    # per call (formatNumber runs ~8-12x per AFTER notification). Pattern semantics and
+    # short-circuit order are unchanged: exact matches for 1, 2 or 3 digits.
+    if [[ "$formatted" == [0-9] || "$formatted" == [0-9][0-9] || "$formatted" == [0-9][0-9][0-9] ]]; then
         if [ -n "$__resultvar" ]; then
             printf -v "$__resultvar" "%s" "$formatted"
         else
