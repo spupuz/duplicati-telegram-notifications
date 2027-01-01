@@ -617,9 +617,12 @@ function getResultLine () {
     escapeHTML "${DUPLICATI__PARSED_RESULT:-Unknown Result}" safe_result
     escapeHTML "${Duration:-00:00:00}" safe_duration
 
+    # 🎨 Palette UX Enhancement: Label the notification header by operation so
+    # Restore operations are not mislabeled as "BACKUP" (a11y/clarity).
+    local OP_LABEL="Backup"; [[ "${DUPLICATI__OPERATIONNAME:-}" == "Restore" ]] && OP_LABEL="Restore"
     # ⚡ Bolt Optimization: Pre-formatted string to avoid runtime loop trimming.
     # 🎨 Palette UX Enhancement: Dynamic header icon for better glanceability.
-    local output="<b>${RESULT_ICON:-💾} DUPLICATI BACKUP</b>
+    local output="<b>${RESULT_ICON:-💾} DUPLICATI ${OP_LABEL}</b>
 <pre>
 ———————————————————————————————
 📋 <b>Task:</b>      $safe_backup_name
@@ -795,7 +798,10 @@ else
 
     # 🎨 Palette UX Enhancement: Give BEFORE notifications a clear next step
     # so users know this status is informational, not a completed result.
-    MESSAGE="<b>${header_icon} DUPLICATI BACKUP</b>
+    # 🎨 Palette UX Enhancement: Label the notification header by operation so
+    # Restore operations are not mislabeled as "BACKUP" (a11y/clarity).
+    OP_LABEL="Backup"; [[ "${DUPLICATI__OPERATIONNAME:-}" == "Restore" ]] && OP_LABEL="Restore"
+    MESSAGE="<b>${header_icon} DUPLICATI ${OP_LABEL}</b>
 <pre>
 ———————————————————————————————
 📋 <b>Task:</b>      $safe_backup_name
